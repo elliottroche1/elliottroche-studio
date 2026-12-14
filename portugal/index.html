@@ -123,6 +123,8 @@ html.js .c summary{display:grid;grid-template-columns:1fr auto;column-gap:12px;r
 html.js .c summary .w,html.js .c summary .x{grid-column:1}
 .kb{grid-column:2;grid-row:1 / span 2;font:650 .85rem/1 var(--ui);min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer;white-space:nowrap}
 .c.kn{display:none}
+.list .c.op{display:none!important}
+html.js .ph{display:none}
 .list.showkn .c.kn{display:block}
 .list.showkn .c.kn .w,.list.showkn .c.kn .x{opacity:.55}
 .knbar{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
@@ -10165,18 +10167,19 @@ function showPop(h){
 }
 function syncList(pg){
   var id=pg.id,list=pg.querySelector('.list');if(!list)return;
-  var rows=list.querySelectorAll('.c'),total=rows.length,kn=0,per={};
+  var rows=list.querySelectorAll('.c'),total=0,kn=0,per={},np=+pg.getAttribute('data-parts')||1,cp=partSel[id]||1;
   [].forEach.call(rows,function(c){
-    var k=!!known[c.querySelector('.w').textContent],p=c.getAttribute('data-p');
-    c.classList.toggle('kn',k);if(k){kn++;c.open=false;}
+    var k=!!known[c.querySelector('.w').textContent],p=c.getAttribute('data-p'),here=+p===cp;
+    c.classList.toggle('kn',k);c.classList.toggle('op',!here);if(k||!here)c.open=false;
+    if(here){total++;if(k)kn++;}
     per[p]=(per[p]||0)+(k?0:1);
     var b=c.querySelector('.kb');
     if(!b){b=d.createElement('button');b.type='button';b.className='kb';c.querySelector('summary').appendChild(b);}
     b.textContent=k?'Put back':'Já sei';
   });
   [].forEach.call(list.querySelectorAll('.ph'),function(h){var p=h.getAttribute('data-p');h.textContent='Part '+p+(per[p]?'':' \u00b7 all known');});
-  var lh=pg.querySelector('.lh');if(lh)lh.textContent=kn?(total-kn)+' of '+total+' words left to learn':'All '+total+' words';
-  var tip=pg.querySelector('.tip');if(tip)tip.textContent='Tap a word to see what it means. Tap "Já sei" to take it off the list.';
+  var lh=pg.querySelector('.lh');if(lh)lh.textContent=(np>1?'Part '+cp+': ':'')+(kn?(total-kn)+' of '+total+' words left to learn':total+' words to learn');
+  var tip=pg.querySelector('.tip');if(tip)tip.textContent='Tap a word to see what it means. Tap "Já sei" to take it off the list.'+(np>1?' These are the words for part '+cp+' only.':'');
   var bar=pg.querySelector('.knbar');
   if(!bar){bar=d.createElement('p');bar.className='knbar';list.parentNode.insertBefore(bar,list);}
   bar.innerHTML=(kn?'<button type="button" class="ks">'+(list.classList.contains('showkn')?'Hide':'Show')+' the '+kn+' you know here</button>':'')+'<a class="kl" href="#known">All the words you know</a>';
@@ -10195,7 +10198,6 @@ function renderKnown(){
     return'<div class="kr"><div><span class="w" lang="pt">'+esc(w)+'</span><span class="km">'+esc(meaning(w))+'</span></div><button type="button" class="pb" data-i="'+i+'">Put back</button></div>';}).join('');
 }
 function startDeck(pg,part,review){
-  syncList(pg);
   var id=pg.id,aid=pg.getAttribute('data-a'),nparts=+pg.getAttribute('data-parts')||1,box=pg.querySelector('.study');
   var all=[].map.call(pg.querySelectorAll('.list .c'),function(c){
     return{w:c.querySelector('.w').textContent,x:c.querySelector('.x').innerHTML,m:c.querySelector('.m').textContent,p:+c.getAttribute('data-p')};});
@@ -10204,7 +10206,7 @@ function startDeck(pg,part,review){
   var i;
   if(!part)part=partSel[id];
   if(!part){part=1;for(i=1;i<=nparts;i++){if(left(i)){part=i;break;}}}
-  partSel[id]=part;
+  partSel[id]=part;syncList(pg);
   var cards=all.filter(function(c){return c.p===part;}),total=cards.length,flipped=false;
   var q=review?cards.slice():cards.filter(function(c){return!isKnown(c);});
   function tabs(){
@@ -10226,7 +10228,7 @@ function startDeck(pg,part,review){
       h+='<p class="prog">'+done+' of '+total+' learnt'+(nparts>1?' in part '+part:'')+'</p><div class="meter"><i style="width:'+(done/total*100)+'%"></i></div>'+
         '<button type="button" class="tile" data-act="flip"><span class="tw" lang="pt">'+esc(c.w)+'</span><span class="tx" lang="pt">'+c.x+'</span>'+
         (flipped?'<span class="tm">'+esc(c.m)+'</span>':'<span class="th">Tap to see the meaning</span>')+'</button>'+
-        '<div class="pair"><button type="button" class="btn ghost" data-act="again">'+(flipped?'Again':'Later')+'</button><button type="button" class="btn" data-act="got">'+'Já sei'+'</button></div>';
+        '<div class="pair"><button type="button" class="btn ghost" data-act="again">'+(flipped?'Outra vez':'Mais tarde')+'</button><button type="button" class="btn" data-act="got">'+'Já sei'+'</button></div>';
     }
     box.innerHTML=h;
   }
